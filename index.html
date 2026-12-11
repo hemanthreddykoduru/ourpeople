@@ -214,6 +214,8 @@ if (MUSIC) {
   const audio = new Audio(MUSIC);
   audio.loop = true;
   audio.volume = 0.6;
+  audio.preload = "auto";
+  audio.autoplay = true;
   btn.hidden = false;
 
   const setUI = on => {
@@ -222,18 +224,40 @@ if (MUSIC) {
   };
   setUI(false);
 
-  const start = () => audio.play().then(() => setUI(true)).catch(() => setUI(false));
+  const unlockEvents = ["click", "touchend", "keydown"];
+  const removeUnlock = () => {
+    unlockEvents.forEach(ev => removeEventListener(ev, unlock, true));
+  };
+
+  const start = () =>
+    audio.play().then(() => {
+      setUI(true);
+      removeUnlock();
+    }).catch(() => {
+      setUI(false);
+    });
+
+  function unlock(e) {
+    if (e.target === btn || btn.contains(e.target)) return;
+    if (audio.paused) start();
+  }
+
+  audio.addEventListener("play", () => setUI(true));
+  audio.addEventListener("pause", () => setUI(false));
 
   btn.addEventListener("click", e => {
     e.stopPropagation();
-    audio.paused ? start() : (audio.pause(), setUI(false));
+    if (audio.paused) {
+      start();
+    } else {
+      audio.pause();
+      removeUnlock();
+    }
   });
 
-  // Browsers block sound until the visitor interacts. Try now, else start on first tap.
+  // Try autoplay immediately; if the browser blocks sound, start on first interaction.
   start();
-  const first = () => { if (audio.paused) start(); };
-  addEventListener("pointerdown", first, { once: true });
-  addEventListener("keydown", first, { once: true });
+  unlockEvents.forEach(ev => addEventListener(ev, unlock, true));
 }
 </script>
 </body>
