@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our people</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #12141f;
+    --ink: #f3efe6;
+    --dim: #9aa0b8;
+    --gap: 14px;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  /* wall */
+  #wall {
+    position: fixed; inset: 0;
+    display: flex; gap: var(--gap);
+    padding: 0 var(--gap);
+  }
+  .col { flex: 1; min-width: 0; overflow: hidden; }
+  .track {
+    display: flex; flex-direction: column; gap: var(--gap);
+    animation: slide var(--dur, 60s) linear infinite;
+    animation-direction: var(--dir, normal);
+    will-change: transform;
+  }
+  .col:hover .track { animation-play-state: paused; }
+  @keyframes slide {
+    from { transform: translateY(0); }
+    to   { transform: translateY(calc(-50% - var(--gap) / 2)); }
+  }
+  .tile { border-radius: var(--radius); overflow: hidden; background: #1c1f2f; }
+  .tile img, .tile video { display: block; width: 100%; height: auto; }
+  .tile.demo { width: 100%; }
+
+  /* soft fade at top/bottom so the slide feels endless */
+  #wall::before, #wall::after {
+    content: ""; position: fixed; left: 0; right: 0; height: 90px; z-index: 2; pointer-events: none;
+  }
+  #wall::before { top: 0;    background: linear-gradient(var(--bg), transparent); }
+  #wall::after  { bottom: 0; background: linear-gradient(transparent, var(--bg)); }
+
+  /* title */
+  #title {
+    position: fixed; left: 24px; bottom: 22px; z-index: 5;
+    font-weight: 800; font-size: clamp(28px, 5vw, 56px); line-height: 1;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 24px rgba(0,0,0,.6);
+  }
+  #title small {
+    display: block; margin-top: 8px;
+    font-size: clamp(13px, 1.6vw, 16px); font-weight: 500;
+    color: var(--dim); letter-spacing: 0;
+  }
+
+  /* music */
+  #music {
+    position: fixed; right: 20px; bottom: 20px; z-index: 5;
+    border: 0; cursor: pointer;
+    padding: 12px 18px; border-radius: 999px;
+    background: var(--ink); color: var(--bg);
+    font: 800 14px "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  #music:focus-visible { outline: 3px solid #7fb2ff; outline-offset: 3px; }
+  #music[hidden] { display: none; }
+
+  #hint {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 5;
+    background: rgba(0,0,0,.65); color: var(--ink);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track { animation: none; }
+    .col { overflow-y: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div id="wall" aria-label="Photo and video wall"></div>
+
+<h1 id="title">Our people<small>the ones who made it good</small></h1>
+<button id="music" type="button" aria-pressed="false" hidden>Play music</button>
+<p id="hint" hidden></p>
+
+<script>
+/* ============ EDIT HERE ============ */
+
+const SITE_TITLE = "Our people";
+const SITE_SUBTITLE = "the ones who made it good";
+
+// Put files in the "media" folder next to index.html, then list them here.
+// .mp4 / .webm / .mov play as muted looping video. Everything else is an image.
+const MEDIA = [
+  // "media/anu-1.jpg",
+  // "media/ravi-trip.mp4",
+  // "media/group-photo.jpg",
+];
+
+// Put your song in the "media" folder. Leave "" for no music.
+const MUSIC = ""; // e.g. "media/song.mp3"
+
+// Slide speed. Bigger = slower.
+const SPEED_SECONDS = 70;
+
+/* =================================== */
+
+document.title = SITE_TITLE;
+document.getElementById("title").firstChild.textContent = SITE_TITLE;
+document.querySelector("#title small").textContent = SITE_SUBTITLE;
+
+const wall = document.getElementById("wall");
+const isVideo = f => /\.(mp4|webm|mov|m4v)$/i.test(f);
+
+function colCount() {
+  const w = innerWidth;
+  return w < 520 ? 2 : w < 900 ? 3 : w < 1400 ? 4 : 5;
+}
+
+// No files yet: show demo tiles so you can see the layout working.
+function demoTiles() {
+  const hues = [12, 32, 160, 200, 230, 280, 320, 48];
+  const heights = [220, 300, 260, 340, 200, 280, 320, 240];
+  return hues.map((h, i) => ({ demo: true, hue: h, height: heights[i] }));
+}
+
+function makeTile(item) {
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  if (item.demo) {
+    tile.classList.add("demo");
+    tile.style.height = item.height + "px";
+    tile.style.background =
+      `linear-gradient(135deg, hsl(${item.hue} 60% 55%), hsl(${(item.hue + 50) % 360} 55% 35%))`;
+    return tile;
+  }
+  if (isVideo(item)) {
+    const v = document.createElement("video");
+    v.src = item;
+    v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+    v.preload = "metadata";
+    v.setAttribute("aria-label", "Friends video");
+    tile.appendChild(v);
+    v.play().catch(() => {});
+  } else {
+    const img = document.createElement("img");
+    img.src = item; img.alt = "Friends photo"; img.loading = "lazy";
+    img.onerror = () => tile.remove();
+    tile.appendChild(img);
+  }
+  return tile;
+}
+
+function build() {
+  wall.querySelectorAll(".col").forEach(c => c.remove());
+  const demo = MEDIA.length === 0;
+  const items = demo ? demoTiles() : MEDIA.slice();
+  const n = colCount();
+
+  // round-robin into columns
+  const buckets = Array.from({ length: n }, () => []);
+  items.forEach((it, i) => buckets[i % n].push(it));
+
+  buckets.forEach((list, i) => {
+    if (!list.length) list = items.slice(i % items.length).concat(items);
+    // make sure one half of the loop is tall enough to cover the screen
+    let half = list.slice();
+    while (half.length < 5) half = half.concat(list);
+
+    const col = document.createElement("div");
+    col.className = "col";
+    const track = document.createElement("div");
+    track.className = "track";
+    // two identical halves = seamless loop
+    [half, half].forEach(set => set.forEach(it => track.appendChild(makeTile(it))));
+
+    track.style.setProperty("--dur", (SPEED_SECONDS + i * 9) + "s");
+    track.style.setProperty("--dir", i % 2 ? "reverse" : "normal");
+    col.appendChild(track);
+    wall.appendChild(col);
+  });
+
+  const hint = document.getElementById("hint");
+  hint.hidden = !demo;
+  if (demo) hint.textContent = "Demo tiles. Add files to MEDIA in index.html.";
+}
+
+build();
+let lastN = colCount();
+addEventListener("resize", () => {
+  const n = colCount();
+  if (n !== lastN) { lastN = n; build(); }
+});
+
+/* music */
+const btn = document.getElementById("music");
+if (MUSIC) {
+  const audio = new Audio(MUSIC);
+  audio.loop = true;
+  audio.volume = 0.6;
+  btn.hidden = false;
+
+  const setUI = on => {
+    btn.textContent = on ? "Pause music" : "Play music";
+    btn.setAttribute("aria-pressed", String(on));
+  };
+  setUI(false);
+
+  const start = () => audio.play().then(() => setUI(true)).catch(() => setUI(false));
+
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    audio.paused ? start() : (audio.pause(), setUI(false));
+  });
+
+  // Browsers block sound until the visitor interacts. Try now, else start on first tap.
+  start();
+  const first = () => { if (audio.paused) start(); };
+  addEventListener("pointerdown", first, { once: true });
+  addEventListener("keydown", first, { once: true });
+}
+</script>
+</body>
+</html>
